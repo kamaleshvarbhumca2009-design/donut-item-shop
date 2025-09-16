@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Donut SMP Shop</title>
+  <style>
+    body {
+      background-color: black;
+      font-family: Arial, sans-serif;
+      color: #fff;
+    }
+
+    h1 {
+      color: cyan;
+      text-align: center;
+    }
+
+    .item {
+      border: 2px solid #444;
+      padding: 10px;
+      margin: 10px;
+      background: #222;
+      text-align: center;
+    }
+
+    .item img {
+      width: 150px;
+      height: auto;
+      border-radius: 5px;
+    }
+
+    .admin-section,
+    .buy-section,
+    .access-section,
+    .reviews {
+      display: none;
+      border: 1px solid #555;
+      padding: 10px;
+      margin: 10px;
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    .review-box {
+      border-top: 1px solid #666;
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+
+    .reviews {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      width: 250px;
+      background: #111;
+      max-height: 400px;
+      overflow-y: auto;
+      color: #fff;
+    }
+
+    input,
+    textarea {
+      background: #000;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px;
+    }
+
+    button {
+      margin: 5px;
+      background: linear-gradient(135deg, #00d2ff, #3a47d5);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #3a47d5, #00d2ff);
+      transform: scale(1.05);
+    }
+
+    button:disabled {
+      background: #555;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    #purchaseSummary {
+      margin: 10px;
+      padding: 10px;
+      background: #222;
+      border: 1px solid #444;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Donut SMP Shop</h1>
+
+  <!-- Items Area -->
+  <div id="items-container"></div>
+
+  <!-- SELL BUTTON -->
+  <button onclick="startSell()">Sell</button>
+  <button onclick="toggleReviews()">See Reviews</button>
+
+  <!-- Sell Password -->
+  <div id="sell-password" class="admin-section">
+    <p>Enter sell password:</p>
+    <input type="password" id="sellPassInput" />
+    <button onclick="checkSellPassword()">Submit</button>
+  </div>
+
+  <!-- Sell Form -->
+  <div id="sell-form" class="admin-section">
+    <h3>Enter Item Details</h3>
+    <p>Picture URL: <input type="text" id="itemPic" /></p>
+    <p>Item Name: <input type="text" id="itemName" /></p>
+    <p>Cost: <input type="text" id="itemCost" /></p>
+    <p>Stock: <input type="number" id="itemStock" /></p>
+    <button onclick="addItem()">Add Item</button>
+  </div>
+
+  <!-- Buy Section -->
+  <div id="buy-section" class="buy-section">
+    <h3>Buy Item</h3>
+    <p>Payment methods: Google Gift Cards and Donut SMP Cash</p>
+    <p>Enter Google Play Gift Card Code:</p>
+    <input type="text" id="giftCardCode" /><br />
+    <p>Enter your Username:</p>
+    <input type="text" id="username" /><br />
+    <button onclick="completePurchase()">Buy</button>
+  </div>
+
+  <!-- Purchase Summary -->
+  <div id="purchaseSummary"></div>
+
+  <!-- Access Admin Area -->
+  <div id="admin-access" class="admin-section">
+    <p>Enter Admin Code:</p>
+    <input type="password" id="adminCodeInput" />
+    <button onclick="checkAdminAccess()">Access</button>
+  </div>
+
+  <!-- Admin Panel -->
+  <div id="admin-panel" class="access-section">
+    <h3>Admin Access</h3>
+    <ul id="purchaseLog"></ul>
+  </div>
+
+  <!-- Review Prompt -->
+  <div id="review-section" class="admin-section">
+    <p>Leave a Review:</p>
+    <textarea id="reviewText" rows="4" cols="30"></textarea><br />
+    <button onclick="submitReview()">Submit Review</button>
+  </div>
+
+  <!-- Reviews Display -->
+  <div class="reviews" id="reviews-box">
+    <h4>Reviews</h4>
+    <div id="allReviews"></div>
+  </div>
+
+  <script>
+    let purchases = [];
+    let currentBuyingItem = null;
+
+    function startSell() {
+      document.getElementById('sell-password').style.display = 'block';
+    }
+
+    function checkSellPassword() {
+      const pass = document.getElementById('sellPassInput').value;
+      if (pass === 'wild2015') {
+        document.getElementById('sell-form').style.display = 'block';
+        document.getElementById('sell-password').style.display = 'none';
+      } else {
+        alert('Incorrect password!');
+      }
+    }
+
+    function addItem() {
+      const pic = document.getElementById('itemPic').value.trim();
+      const name = document.getElementById('itemName').value.trim();
+      const cost = document.getElementById('itemCost').value.trim();
+      const stock = parseInt(document.getElementById('itemStock').value);
+
+      if (!pic || !name || !cost || isNaN(stock) || stock < 1) {
+        alert('Please fill in all item fields correctly.');
+        return;
+      }
+
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'item';
+
+      const stockId = 'stock-' + Date.now();
+
+      itemDiv.innerHTML = `
+        <img src="${pic}" alt="${name}" />
+        <p><strong>Item:</strong> ${name}</p>
+        <p><strong>Price:</strong> ${cost}</p>
+        <p><strong>Stock:</strong> <span id="${stockId}">${stock}</span></p>
+        <button onclick="buyItem('${name}', '${cost}', '${stockId}')">Buy</button>
+      `;
+
+      document.getElementById('items-container').appendChild(itemDiv);
+      document.getElementById('sell-form').style.display = 'none';
+    }
+
+    function buyItem(name, cost, stockId) {
+      currentBuyingItem = { name, cost, stockId };
+      document.getElementById('buy-section').style.display = 'block';
+    }
+
+    function completePurchase() {
+      const code = document.getElementById('giftCardCode').value.trim();
+      const user = document.getElementById('username').value.trim();
+
+      if (!code || !user || !currentBuyingItem) {
+        alert('Please fill in all fields.');
+        return;
+      }
+
+      const stockElem = document.getElementById(currentBuyingItem.stockId);
+      let stock = parseInt(stockElem.textContent);
+      if (stock <= 0) {
+        alert('Out of stock!');
+        return;
+      }
+      stockElem.textContent = stock - 1;
+
+      purchases.push({
+        user: user,
+        code: code,
+        item: currentBuyingItem.name,
+        amount: currentBuyingItem.cost
+      });
+
+      document.getElementById('buy-section').style.display = 'none';
+      document.getElementById('review-section').style.display = 'block';
+
+      const summary = document.getElementById('purchaseSummary');
+      summary.innerHTML = `
+        <h3>Purchase Summary</h3>
+        <p><strong>Item:</strong> ${currentBuyingItem.name}</p>
+        <p><strong>Username:</strong> ${user}</p>
+        <p><strong>Gift Card Code:</strong> ${code}</p>
+        <p style="color: #0f0;">Item added to your orders for 1 Donut SMP Money!</p>
+      `;
+      summary.style.display = 'block';
+    }
+
+    function submitReview() {
+      const review = document.getElement
